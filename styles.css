@@ -142,3 +142,22 @@ td.act .btn{margin-left:4px}
   .grid2{grid-template-columns:1fr}
   .row2{grid-template-columns:1fr}
 }
+
+/* ---------- formularios públicos ---------- */
+.vcard.wide{max-width:560px}
+.vcard .sub{text-align:center;color:var(--mut);margin:-10px 0 16px;font-size:14px}
+.cbox{background:var(--beige-l);border:1px solid var(--beige);border-radius:12px;padding:12px 14px;margin-bottom:18px}
+.cbox b{display:block;color:var(--navy);font-size:15.5px}
+.cbox span{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.cbox .pr{color:var(--navy);font-weight:700;font-size:14px;margin-top:6px}
+textarea.in{min-height:92px;resize:vertical}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.consent{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;margin:4px 0 14px}
+.consent input{margin-top:3px;width:17px;height:17px;flex:none}
+.priv{font-size:12px;color:var(--mut);background:#f7f8fb;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 14px;line-height:1.5}
+.priv a{color:var(--blue)}
+.ferr{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.fok{text-align:center;padding:6px 2px}
+.fok h2{color:var(--ok);margin:6px 0 8px;font-size:20px}
+.fok p{margin:0 0 14px;color:var(--txt)}
+.fok .btn{margin-top:4px}

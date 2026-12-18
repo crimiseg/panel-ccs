@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#254998">
+  <title>Solicitar información · CCS</title>
+  <link rel="icon" id="fav" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="vwrap">
+    <main class="vcard wide">
+      <img class="logo" id="logo" alt="CCS Criminología y Seguridad Privada SC">
+      <h1>Solicitar más información</h1>
+      <div id="cbox"></div>
+      <form id="f" novalidate>
+        <div class="hp" aria-hidden="true"><label>Sitio web <input type="text" id="web" name="web" tabindex="-1" autocomplete="off"></label></div>
+        <label class="f"><span>Nombre <i>*</i></span><input class="in" id="nombre" autocomplete="name" maxlength="120" required></label>
+        <label class="f"><span>WhatsApp</span><input class="in" id="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="55 1234 5678"></label>
+        <label class="f"><span>Correo electrónico</span><input class="in" id="correo" type="email" autocomplete="email" maxlength="160"></label>
+        <label class="f"><span>¿Qué quieres saber? (opcional)</span><textarea class="in" id="msg" maxlength="1000" placeholder="Fechas, formato, costo, descuento por grupo…"></textarea></label>
+        <p class="priv"><b>Aviso de privacidad simplificado.</b> Responsable: CCS Consultoría en Criminología y Seguridad Privada SC, Privada los Sauces No. 8, San Lorenzo Huipulco, Tlalpan, 14370, Ciudad de México. Usaremos tus datos para responder tu solicitud de información y contactarte por WhatsApp o correo. Puedes ejercer tus derechos ARCO en info@criminologiayseguridad.org. Aviso completo: <a href="https://criminologiayseguridad.org/aviso-de-privacidad" target="_blank" rel="noopener">criminologiayseguridad.org/aviso-de-privacidad</a></p>
+        <label class="consent"><input type="checkbox" id="ok"><span>He leído el aviso de privacidad y acepto el tratamiento de mis datos para recibir información.</span></label>
+        <div id="err" class="ferr" hidden></div>
+        <button class="btn block" id="go" type="submit">Enviar solicitud</button>
+      </form>
+      <div id="done" hidden></div>
+    </main>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="logo.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var CFG = window.CCS_CONFIG;
+    var sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
+    document.getElementById('logo').src = window.CCS_LOGO;
+    document.getElementById('fav').href = window.CCS_ICON;
+    var WA = '525633451852';
+    var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
+    var $ = function (id) { return document.getElementById(id); };
+    var cursoId = new URLSearchParams(location.search).get('curso');
+    var curso = null;
+
+    function showErr(m) { var e = $('err'); e.textContent = m; e.hidden = !m; }
+
+    async function init() {
+      if (!cursoId) return;
+      var r = await sb.from('cursos').select('id,nombre,modalidad,precio,estado').eq('id', cursoId).eq('estado', 'activo').maybeSingle();
+      if (r.error || !r.data) return;
+      curso = r.data;
+      document.title = 'Información · ' + curso.nombre;
+      $('cbox').innerHTML = '<div class="cbox"><b>' + esc(curso.nombre) + '</b>' +
+        (curso.modalidad ? '<span>' + esc(curso.modalidad) + '</span>' : '') + '</div>';
+    }
+
+    $('f').addEventListener('submit', async function (e) {
+      e.preventDefault(); showErr('');
+      var nombre = $('nombre').value.trim(), correo = $('correo').value.trim(), tel = $('tel').value.trim(), msg = $('msg').value.trim();
+      var digits = tel.replace(/\D/g, '');
+      if (nombre.length < 3) return showErr('Escribe tu nombre.');
+      if (!tel && !correo) return showErr('Déjanos tu WhatsApp o tu correo para poder responderte.');
+      if (tel && (digits.length < 10 || digits.length > 15)) return showErr('Revisa tu WhatsApp: debe tener 10 dígitos.');
+      if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return showErr('Revisa tu correo electrónico.');
+      if (!$('ok').checked) return showErr('Para continuar, acepta el aviso de privacidad.');
+      var btn = $('go'); btn.disabled = true; btn.textContent = 'Enviando…';
+      if ($('web').value) { return finish(); }
+      var row = { nombre: nombre, correo: correo || null, telefono: tel || null, mensaje: msg || null, curso_id: curso ? curso.id : null };
+      var r = await sb.from('solicitudes').insert(row);
+      if (r.error) { btn.disabled = false; btn.textContent = 'Enviar solicitud'; return showErr('No pudimos enviar tu solicitud. Inténtalo de nuevo o escríbenos por WhatsApp al 56 3345 1852.'); }
+      finish();
+    });
+
+    function finish() {
+      var texto = 'Hola, quiero más información' + (curso ? ' del curso "' + curso.nombre + '"' : '') + '.';
+      $('f').hidden = true;
+      var d = $('done'); d.hidden = false;
+      d.innerHTML = '<div class="fok"><h2>¡Gracias, recibimos tu solicitud!</h2>' +
+        '<p>Te responderemos lo antes posible por el medio que nos dejaste. Si prefieres, escríbenos ahora por WhatsApp.</p>' +
+        '<a class="btn" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(texto) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a></div>';
+    }
+    init();
+  })();
+  </script>
+</body>
+</html>

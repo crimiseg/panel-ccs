@@ -78,6 +78,7 @@
   var PAGO = { pendiente: ['Pendiente', 'warn'], parcial: ['Parcial', 'info'], pagado: ['Pagado', 'ok'] };
   var ESTADO_CURSO = { activo: ['Activo', 'ok'], cerrado: ['Cerrado', 'mut'] };
   var ESTADO_CONST = { valida: ['Válida', 'ok'], revocada: ['Revocada', 'bad'] };
+  var ESTADO_SOL = { nueva: ['Nueva', 'warn'], atendida: ['Atendida', 'ok'] };
   var TIPO_ART = { articulo: 'Artículo', revista: 'Revista' };
 
   function mapBadge(map, key) {
@@ -104,6 +105,28 @@
         { k: 'estado_pago', l: 'Estado de pago', type: 'select', half: true, def: 'pendiente', opts: [['pendiente', 'Pendiente'], ['parcial', 'Parcial'], ['pagado', 'Pagado']] },
         { k: 'monto', l: 'Monto pagado (MXN)', type: 'number', half: true, def: 0 },
         { k: 'notas', l: 'Notas', type: 'textarea' }
+      ]
+    },
+    solicitudes: {
+      title: 'Solicitudes de información', sub: 'Personas que pidieron informes desde la página pública. Respóndeles por WhatsApp o correo.', table: 'solicitudes', singular: 'solicitud',
+      select: '*, cursos(nombre)', order: ['created_at', false],
+      cols: [
+        { l: 'Fecha', v: function (r) { return fmtDate(r.created_at); }, c: function (r) { return r.created_at; } },
+        { l: 'Nombre', v: function (r) { return r.nombre; } },
+        { l: 'WhatsApp / teléfono', v: function (r) { return r.telefono; } },
+        { l: 'Correo', v: function (r) { return r.correo; } },
+        { l: 'Curso', v: function (r) { return r.cursos && r.cursos.nombre; } },
+        { l: 'Mensaje', v: function (r) { var m = r.mensaje || ''; return m.length > 60 ? m.slice(0, 60) + '…' : m; } },
+        Object.assign({ l: 'Estado' }, mapBadge(ESTADO_SOL, 'estado'))
+      ],
+      fields: [
+        { k: 'nombre', l: 'Nombre', req: true },
+        { k: 'telefono', l: 'WhatsApp / teléfono', half: true },
+        { k: 'correo', l: 'Correo', type: 'email', half: true },
+        { k: 'curso_id', l: 'Curso', type: 'select', src: 'cursos' },
+        { k: 'mensaje', l: 'Mensaje', type: 'textarea' },
+        { k: 'estado', l: 'Estado', type: 'select', def: 'nueva', opts: [['nueva', 'Nueva'], ['atendida', 'Atendida']] },
+        { k: 'notas', l: 'Notas internas', type: 'textarea' }
       ]
     },
     constancias: {
@@ -138,6 +161,10 @@
         { l: 'Modalidad', v: function (r) { return r.modalidad; } },
         Object.assign({ l: 'Estado' }, mapBadge(ESTADO_CURSO, 'estado'))
       ],
+      extra: function (r) {
+        return '<button class="btn ghost sm" data-act="linkins" data-id="' + esc(r.id) + '" title="Copiar enlace de inscripción">Inscripción</button>' +
+          '<button class="btn ghost sm" data-act="linkinf" data-id="' + esc(r.id) + '" title="Copiar enlace para pedir informes">Informes</button>';
+      },
       fields: [
         { k: 'nombre', l: 'Nombre del curso', req: true },
         { k: 'area', l: 'Área', half: true },
@@ -170,6 +197,7 @@
   var NAV = [
     ['inicio', 'Inicio', '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'],
     ['inscritos', 'Inscritos', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.4 3.5 5.2"/>'],
+    ['solicitudes', 'Solicitudes', '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>'],
     ['constancias', 'Constancias', '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 13h6M10 17h6"/>'],
     ['cursos', 'Cursos', '<path d="M3 6l9-3 9 3-9 3z"/><path d="M7 8.5V14c0 1.5 2.2 3 5 3s5-1.5 5-3V8.5"/>'],
     ['articulos', 'Artículos y revista', '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M9 9h6M9 13h6"/>']
@@ -342,6 +370,13 @@
       var url = new URL('validar.html?folio=' + encodeURIComponent(row.folio), location.href).href;
       try { await navigator.clipboard.writeText(url); toast('Enlace de validación copiado'); }
       catch (_) { window.prompt('Copia este enlace de validación:', url); }
+      return;
+    }
+    if (act === 'linkins' || act === 'linkinf') {
+      var pg = act === 'linkins' ? 'inscripcion.html' : 'informes.html';
+      var u2 = new URL(pg + '?curso=' + encodeURIComponent(row.id), location.href).href;
+      try { await navigator.clipboard.writeText(u2); toast(act === 'linkins' ? 'Enlace de inscripción copiado' : 'Enlace de informes copiado'); }
+      catch (_) { window.prompt('Copia este enlace:', u2); }
       return;
     }
     if (act === 'del') {
