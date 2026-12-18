@@ -257,8 +257,8 @@
         cnt(sb.from('inscritos').select('*', { count: 'exact', head: true })),
         cnt(sb.from('inscritos').select('*', { count: 'exact', head: true }).neq('estado_pago', 'pagado')),
         cnt(sb.from('constancias').select('*', { count: 'exact', head: true }).eq('estado', 'valida')),
-        sb.from('inscritos').select('nombre,estado_pago,created_at,cursos(nombre)').order('created_at', { ascending: false }).limit(5),
-        sb.from('constancias').select('folio,nombre,curso').order('created_at', { ascending: false }).limit(5)
+        sb.from('inscritos').select('nombre,estado_pago,created_at,cursos(nombre)').order('created_at', { ascending: false }).limit(10),
+        sb.from('constancias').select('folio,nombre,curso').order('created_at', { ascending: false }).limit(10)
       ]);
       var ins = res[4].data || [], con = res[5].data || [];
       function stat(n, l) { return '<div class="stat"><div class="n">' + n + '</div><div class="l">' + esc(l) + '</div></div>'; }
