@@ -31,6 +31,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="logo.js"></script>
+  <script src="fichas.js"></script>
   <script>
   (function () {
     'use strict';
@@ -46,6 +47,15 @@
     var curso = null;
 
     function showErr(m) { var e = $('err'); e.textContent = m; e.hidden = !m; }
+
+    // Ficha informativa (en línea y PDF) del curso, si existe.
+    function fichaDe(c) {
+      if (!c || !window.CCS_FICHAS) return null;
+      for (var i = 0; i < window.CCS_FICHAS.length; i++) {
+        if (window.CCS_FICHAS[i].match.test(c.nombre || '')) return window.CCS_FICHAS[i];
+      }
+      return null;
+    }
 
     async function init() {
       if (!cursoId) return;
@@ -78,9 +88,15 @@
       var texto = 'Hola, quiero más información' + (curso ? ' del curso "' + curso.nombre + '"' : '') + '.';
       $('f').hidden = true;
       var d = $('done'); d.hidden = false;
-      d.innerHTML = '<div class="fok"><h2>¡Gracias, recibimos tu solicitud!</h2>' +
-        '<p>Te responderemos lo antes posible por el medio que nos dejaste. Si prefieres, escríbenos ahora por WhatsApp.</p>' +
-        '<a class="btn" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(texto) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a></div>';
+      var fi = fichaDe(curso);
+      var fichaHtml = fi
+        ? '<p>Aquí tienes la información completa del programa. Puedes leerla en línea o descargarla en PDF:</p>' +
+          '<a class="btn" href="' + esc(fi.page) + '" target="_blank" rel="noopener">Ver información en línea</a> ' +
+          '<a class="btn ghost" href="' + esc(fi.pdf) + '" target="_blank" rel="noopener" download>Descargar PDF</a>' +
+          '<p style="margin-top:16px">Si prefieres, escríbenos ahora por WhatsApp.</p>'
+        : '<p>Te responderemos lo antes posible por el medio que nos dejaste. Si prefieres, escríbenos ahora por WhatsApp.</p>';
+      d.innerHTML = '<div class="fok"><h2>¡Gracias, recibimos tu solicitud!</h2>' + fichaHtml +
+        '<a class="btn' + (fi ? ' ghost' : '') + '" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(texto) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a></div>';
     }
     init();
   })();
