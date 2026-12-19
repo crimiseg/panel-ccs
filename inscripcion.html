@@ -16,11 +16,31 @@
       <div id="cbox"></div>
       <form id="f" novalidate hidden>
         <div class="hp" aria-hidden="true"><label>Sitio web <input type="text" id="web" name="web" tabindex="-1" autocomplete="off"></label></div>
+        <div class="paybox">
+          <b>Paso 1: solicita los datos de pago</b>
+          <span>Escríbenos por WhatsApp, realiza tu pago y regresa aquí con tu comprobante.</span>
+          <a class="btn" id="wa1" href="#" target="_blank" rel="noopener">Pedir datos de pago por WhatsApp</a>
+        </div>
+        <b class="step2">Paso 2: registra tu inscripción</b>
         <label class="f"><span>Nombre completo <i>*</i></span><input class="in" id="nombre" autocomplete="name" maxlength="120" required></label>
         <label class="f"><span>Correo electrónico <i>*</i></span><input class="in" id="correo" type="email" autocomplete="email" maxlength="160" required></label>
         <label class="f"><span>WhatsApp (10 dígitos) <i>*</i></span><input class="in" id="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="55 1234 5678" required></label>
-        <p class="priv"><b>Aviso de privacidad simplificado.</b> Responsable: CCS Consultoría en Criminología y Seguridad Privada SC, Privada los Sauces No. 8, San Lorenzo Huipulco, Tlalpan, 14370, Ciudad de México. Usaremos tus datos para inscribirte, contactarte por WhatsApp o correo para coordinar el pago y el acceso, y emitir tu constancia. Puedes ejercer tus derechos ARCO en info@criminologiayseguridad.org. Aviso completo: <a href="https://criminologiayseguridad.org/aviso-de-privacidad" target="_blank" rel="noopener">criminologiayseguridad.org/aviso-de-privacidad</a></p>
-        <label class="consent"><input type="checkbox" id="ok"><span>He leído el aviso de privacidad y acepto el tratamiento de mis datos para esta inscripción.</span></label>
+        <label class="f"><span>Corporación <i>*</i></span>
+          <select class="in" id="corp" required>
+            <option value="">Selecciona tu corporación</option>
+            <option>Policía Municipal</option>
+            <option>Policía Estatal</option>
+            <option>Guardia Nacional</option>
+            <option>Protección Federal</option>
+            <option>Policía Ministerial</option>
+            <option>Policía de Investigación</option>
+            <option>Otra</option>
+          </select></label>
+        <label class="f"><span>Comprobante de pago <i>*</i></span>
+          <input class="in" id="comp" type="file" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" required>
+          <small class="hint">Foto o captura (JPG, PNG) o PDF, máximo 5 MB.</small></label>
+        <p class="priv"><b>Aviso de privacidad simplificado.</b> Responsable: CCS Consultoría en Criminología y Seguridad Privada SC, Privada los Sauces No. 8, San Lorenzo Huipulco, Tlalpan, 14370, Ciudad de México. Usaremos tus datos y tu comprobante de pago para inscribirte, verificar tu pago, contactarte por WhatsApp o correo para darte acceso, y emitir tu constancia. El comprobante se guarda de forma privada y solo lo ve el personal de CCS. Puedes ejercer tus derechos ARCO en info@criminologiayseguridad.org. Aviso completo: <a href="https://criminologiayseguridad.org/aviso-de-privacidad" target="_blank" rel="noopener">criminologiayseguridad.org/aviso-de-privacidad</a></p>
+        <label class="consent"><input type="checkbox" id="ok"><span>He leído el aviso de privacidad y acepto el tratamiento de mis datos y de mi comprobante de pago para esta inscripción.</span></label>
         <div id="err" class="ferr" hidden></div>
         <button class="btn block" id="go" type="submit">Enviar inscripción</button>
       </form>
@@ -43,6 +63,7 @@
     var $ = function (id) { return document.getElementById(id); };
     var cursoId = new URLSearchParams(location.search).get('curso');
     var curso = null;
+    var EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' };
 
     function showErr(m) { var e = $('err'); e.textContent = m; e.hidden = !m; }
 
@@ -55,30 +76,59 @@
       $('cbox').innerHTML = '<div class="cbox"><b>' + esc(curso.nombre) + '</b>' +
         (curso.modalidad ? '<span>' + esc(curso.modalidad) + '</span>' : '') +
         (curso.precio != null ? '<div class="pr">Cuota: $' + Number(curso.precio).toLocaleString('es-MX') + ' MXN</div>' : '') + '</div>';
+      $('wa1').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent('Hola, quiero inscribirme al curso "' + curso.nombre + '". ¿Me comparten los datos de pago?');
       $('f').hidden = false;
     }
 
     $('f').addEventListener('submit', async function (e) {
       e.preventDefault(); showErr('');
       var nombre = $('nombre').value.trim(), correo = $('correo').value.trim(), tel = $('tel').value.trim();
+      var corp = $('corp').value, file = $('comp').files[0];
       var digits = tel.replace(/\D/g, '');
       if (nombre.length < 3) return showErr('Escribe tu nombre completo.');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return showErr('Escribe un correo válido.');
       if (digits.length < 10 || digits.length > 15) return showErr('Escribe tu WhatsApp con 10 dígitos.');
+      if (!corp) return showErr('Selecciona tu corporación.');
+      if (!file) return showErr('Adjunta tu comprobante de pago. Si aún no pagas, pide los datos por WhatsApp.');
+      if (!EXT[file.type]) return showErr('El comprobante debe ser una imagen JPG o PNG, o un PDF.');
       if (!$('ok').checked) return showErr('Para continuar, acepta el aviso de privacidad.');
       var btn = $('go'); btn.disabled = true; btn.textContent = 'Enviando…';
       if ($('web').value) { return finish(); } // trampa anti-spam: se finge éxito
-      var r = await sb.from('inscritos').insert({ nombre: nombre, correo: correo, telefono: tel, curso_id: curso.id });
-      if (r.error) { btn.disabled = false; btn.textContent = 'Enviar inscripción'; return showErr('No pudimos registrar tu inscripción. Inténtalo de nuevo o escríbenos por WhatsApp al 56 3345 1852.'); }
+      function fail(m) { btn.disabled = false; btn.textContent = 'Enviar inscripción'; showErr(m); }
+      try { file = await shrink(file); } catch (_) { /* se sube el original */ }
+      if (file.size > 5 * 1024 * 1024) return fail('El comprobante pesa más de 5 MB. Toma una captura más ligera o envíalo en PDF.');
+      var path = 'insc/' + (crypto.randomUUID ? crypto.randomUUID() : uuid4()) + '.' + EXT[file.type];
+      var up = await sb.storage.from('comprobantes').upload(path, file, { contentType: file.type, upsert: false });
+      if (up.error) return fail('No pudimos subir tu comprobante. Inténtalo de nuevo o escríbenos por WhatsApp al 56 3345 1852.');
+      var r = await sb.from('inscritos').insert({ nombre: nombre, correo: correo, telefono: tel, curso_id: curso.id, corporacion: corp, comprobante_path: path });
+      if (r.error) return fail(/Demasiadas/.test(r.error.message || '') ? 'Ya hay varias inscripciones con este correo hoy. Escríbenos por WhatsApp al 56 3345 1852.' : 'No pudimos registrar tu inscripción. Inténtalo de nuevo o escríbenos por WhatsApp al 56 3345 1852.');
       finish();
     });
 
+    // Reduce fotos pesadas del celular (JPG/PNG) para que quepan en 5 MB
+    function shrink(file) {
+      return new Promise(function (resolve, reject) {
+        if (file.type === 'application/pdf' || file.size < 1500000) return resolve(file);
+        var img = new Image(), url = URL.createObjectURL(file);
+        img.onload = function () {
+          var k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          c.toBlob(function (b) { b ? resolve(new File([b], 'comprobante.jpg', { type: 'image/jpeg' })) : reject(); }, 'image/jpeg', 0.82);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); reject(); };
+        img.src = url;
+      });
+    }
+    function uuid4() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }); }
+
     function finish() {
-      var msg = encodeURIComponent('Hola, me inscribí al curso "' + curso.nombre + '". Quiero coordinar mi pago.');
+      var msg = encodeURIComponent('Hola, ya envié mi inscripción al curso "' + curso.nombre + '" con mi comprobante de pago.');
       $('f').hidden = true; $('cbox').hidden = true;
       var d = $('done'); d.hidden = false;
-      d.innerHTML = '<div class="fok"><h2>¡Listo, quedó tu registro!</h2>' +
-        '<p>Te escribiremos por WhatsApp al número que indicaste para coordinar el pago y darte acceso al curso.</p>' +
+      d.innerHTML = '<div class="fok"><h2>¡Inscripción confirmada!</h2>' +
+        '<p>Recibimos tu comprobante de pago y te enviamos la confirmación a tu correo (revisa también spam). En breve te contactaremos por WhatsApp para darte acceso al curso.</p>' +
         '<a class="btn" href="https://wa.me/' + WA + '?text=' + msg + '" target="_blank" rel="noopener">Escribir por WhatsApp</a></div>';
     }
     init();
