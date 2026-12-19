@@ -172,3 +172,16 @@ textarea.in{min-height:92px;resize:vertical}
 select.in{appearance:auto}
 input[type=file].in{padding:8px 10px}
 .hint{display:block;color:var(--mut);font-size:12px;margin-top:4px}
+
+/* carpetas por grupo (constancias por curso) */
+tbody tr.grp{cursor:pointer;background:var(--beige-l)}
+tbody tr.grp:hover{background:#e9e6c6}
+tbody tr.grp:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+tr.grp>td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.grp-ico{display:inline-flex;vertical-align:middle;margin-right:10px;color:var(--blue)}
+.grp-ico svg{fill:var(--beige);stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.grp-name{font-weight:700;color:var(--navy);vertical-align:middle}
+.grp-n{margin-left:12px;font-size:12.5px;color:var(--mut);vertical-align:middle}
+.grp-caret{float:right;font-size:22px;line-height:1;color:var(--mut);transition:transform .15s}
+tr.grp.open .grp-caret{transform:rotate(90deg)}
+tr.grp-r>td:first-child{padding-left:38px}

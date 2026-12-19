@@ -136,6 +136,7 @@
     constancias: {
       title: 'Constancias', sub: 'Folios emitidos. Cualquiera puede validarlos con su folio en la página pública.', table: 'constancias', singular: 'constancia',
       select: '*', order: ['created_at', false],
+      groupBy: function (r) { return r.curso; },
       cols: [
         { l: 'Folio', v: function (r) { return r.folio; }, h: function (r) { return '<span class="mono">' + esc(r.folio) + '</span>'; } },
         { l: 'Nombre', v: function (r) { return r.nombre; } },
@@ -317,7 +318,7 @@
 
   async function renderList(key) {
     var ent = ENT[key];
-    state.ent = ent; state.key = key;
+    state.ent = ent; state.key = key; state.open = {};
     var v = $('#view');
     v.innerHTML =
       '<div class="ph"><div><h1>' + esc(ent.title) + '</h1><p>' + esc(ent.sub) + '</p></div><div class="acts">' +
@@ -328,6 +329,10 @@
     $('#exp').onclick = exportCsv;
     $('#q').oninput = drawRows;
     $('#tb').onclick = onRowAction;
+    $('#tb').onkeydown = function (e) {
+      var g = e.target.closest && e.target.closest('tr.grp');
+      if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleGroup(g); }
+    };
     await load();
   }
 
@@ -352,6 +357,7 @@
       $('#tb').innerHTML = '<tr><td colspan="' + (ent.cols.length + 1) + '" class="empty">' + (state.rows.length ? 'Sin resultados para esa búsqueda.' : 'Todavía no hay registros. Pulsa “+ Nuevo” para agregar el primero.') + '</td></tr>';
       return;
     }
+    if (ent.groupBy) return drawGrouped(rows, q);
     $('#tb').innerHTML = rows.map(function (r) {
       var tds = ent.cols.map(function (c) { return '<td>' + (c.h ? c.h(r) : esc(c.v(r))) + '</td>'; }).join('');
       var extra = ent.extra ? ent.extra(r) : '';
@@ -361,11 +367,53 @@
     }).join('');
   }
 
+  /* ---------- carpetas por grupo (p. ej. constancias por curso) ---------- */
+  function normKey(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  var FOLDER = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+
+  function drawGrouped(rows, q) {
+    var ent = state.ent, groups = [], idx = {};
+    state.open = state.open || {};
+    rows.forEach(function (r) {
+      var raw = String(ent.groupBy(r) || '').replace(/\s+/g, ' ').trim();
+      var k = normKey(raw) || '(sin curso)';
+      if (!idx[k]) { idx[k] = { key: k, label: raw || 'Sin curso', rows: [] }; groups.push(idx[k]); }
+      idx[k].rows.push(r);
+    });
+    $('#cnt').textContent = rows.length + (rows.length === 1 ? ' registro' : ' registros') + ' en ' + groups.length + (groups.length === 1 ? ' carpeta' : ' carpetas');
+    var span = ent.cols.length + 1;
+    $('#tb').innerHTML = groups.map(function (g) {
+      var open = !!q || !!state.open[g.key];
+      var head = '<tr class="grp' + (open ? ' open' : '') + '" data-grp="' + esc(g.key) + '" tabindex="0" role="button" aria-expanded="' + open + '">' +
+        '<td colspan="' + span + '"><span class="grp-ico">' + FOLDER + '</span><span class="grp-name">' + esc(g.label) + '</span>' +
+        '<span class="grp-n">' + g.rows.length + (g.rows.length === 1 ? ' constancia' : ' constancias') + '</span><span class="grp-caret" aria-hidden="true">›</span></td></tr>';
+      if (!open) return head;
+      return head + g.rows.map(function (r) {
+        var tds = ent.cols.map(function (c) { return '<td>' + (c.h ? c.h(r) : esc(c.v(r))) + '</td>'; }).join('');
+        var extra = ent.extra ? ent.extra(r) : '';
+        return '<tr class="grp-r">' + tds + '<td class="act">' + extra +
+          '<button class="btn ghost sm" data-act="edit" data-id="' + esc(r.id) + '">Editar</button>' +
+          '<button class="btn ghost sm" data-act="del" data-id="' + esc(r.id) + '" style="color:var(--bad)">Eliminar</button></td></tr>';
+      }).join('');
+    }).join('');
+  }
+
+  function toggleGroup(tr) {
+    var k = tr.getAttribute('data-grp');
+    state.open = state.open || {};
+    state.open[k] = !state.open[k];
+    drawRows();
+  }
+
   function findRow(id) { return state.rows.filter(function (r) { return String(r.id) === String(id); })[0]; }
 
   async function onRowAction(e) {
     var b = e.target.closest('button[data-act]');
-    if (!b) return;
+    if (!b) {
+      var g = e.target.closest('tr.grp');
+      if (g && state.ent && state.ent.groupBy) toggleGroup(g);
+      return;
+    }
     var row = findRow(b.getAttribute('data-id'));
     if (!row) return;
     var act = b.getAttribute('data-act');
