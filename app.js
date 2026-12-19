@@ -93,14 +93,18 @@
         { l: 'Nombre', v: function (r) { return r.nombre; } },
         { l: 'Correo', v: function (r) { return r.correo; } },
         { l: 'Teléfono', v: function (r) { return r.telefono; } },
+        { l: 'Corporación', v: function (r) { return r.corporacion; } },
         { l: 'Curso', v: function (r) { return r.cursos && r.cursos.nombre; } },
+        { l: 'Comprobante', v: function (r) { return r.comprobante_path ? 'Sí' : 'No'; } },
         Object.assign({ l: 'Pago' }, mapBadge(PAGO, 'estado_pago')),
         { l: 'Monto', v: function (r) { return MONEY.format(r.monto || 0); }, c: function (r) { return r.monto; } }
       ],
+      extra: function (r) { return r.comprobante_path ? '<button class="btn ghost sm" data-act="comp" data-id="' + esc(r.id) + '" title="Abrir el comprobante de pago">Ver comprobante</button>' : ''; },
       fields: [
         { k: 'nombre', l: 'Nombre completo', req: true },
         { k: 'correo', l: 'Correo', type: 'email', half: true },
         { k: 'telefono', l: 'Teléfono', half: true },
+        { k: 'corporacion', l: 'Corporación', type: 'select', opts: [['', '—'], ['Policía Municipal', 'Policía Municipal'], ['Policía Estatal', 'Policía Estatal'], ['Guardia Nacional', 'Guardia Nacional'], ['Protección Federal', 'Protección Federal'], ['Policía Ministerial', 'Policía Ministerial'], ['Policía de Investigación', 'Policía de Investigación'], ['Otra', 'Otra']] },
         { k: 'curso_id', l: 'Curso', type: 'select', src: 'cursos' },
         { k: 'estado_pago', l: 'Estado de pago', type: 'select', half: true, def: 'pendiente', opts: [['pendiente', 'Pendiente'], ['parcial', 'Parcial'], ['pagado', 'Pagado']] },
         { k: 'monto', l: 'Monto pagado (MXN)', type: 'number', half: true, def: 0 },
@@ -377,6 +381,12 @@
       var u2 = new URL(pg + '?curso=' + encodeURIComponent(row.id), location.href).href;
       try { await navigator.clipboard.writeText(u2); toast(act === 'linkins' ? 'Enlace de inscripción copiado' : 'Enlace de informes copiado'); }
       catch (_) { window.prompt('Copia este enlace:', u2); }
+      return;
+    }
+    if (act === 'comp') {
+      var sg = await sb.storage.from('comprobantes').createSignedUrl(row.comprobante_path, 300);
+      if (sg.error || !sg.data) return toast('No se pudo abrir el comprobante', true);
+      window.open(sg.data.signedUrl, '_blank', 'noopener');
       return;
     }
     if (act === 'del') {
