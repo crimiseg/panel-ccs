@@ -196,6 +196,5 @@ tr.grp-r>td:first-child{padding-left:38px}
 @media (min-width:1500px){.tw td.act{white-space:nowrap}.tw td.act .btn{display:inline-flex;width:auto;margin:0 0 0 4px}}
 
 /* Constancias: botones en dos columnas */
-.tw tr.grp-r td.act{min-width:224px}
-.tw tr.grp-r td.act .btn{display:inline-flex;justify-content:center;width:calc(50% - 4px);margin:0 2px 4px}
-@media (min-width:1500px){.tw tr.grp-r td.act .btn{width:auto}}
+.tw tr.grp-r td.act{width:200px;min-width:200px;white-space:normal}
+.tw tr.grp-r td.act .btn{display:inline-flex;justify-content:center;width:84px;margin:0 2px 4px;padding-left:4px;padding-right:4px}
