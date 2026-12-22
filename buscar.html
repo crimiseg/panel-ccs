@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#254998">
+  <title>Consultar constancia · CCS</title>
+  <link rel="icon" id="fav" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="vwrap">
+    <main class="vcard">
+      <img class="logo" id="logo" alt="CCS Criminología y Seguridad Privada SC">
+      <h1>Consulta de constancias</h1>
+      <form id="vf" novalidate>
+        <label class="f"><span>Nombre completo, como aparece en la constancia</span>
+          <input class="in" id="nombre" autocomplete="off"></label>
+        <p>O bien:</p>
+        <label class="f"><span>Número de constancia</span>
+          <input class="in mono" id="numero" inputmode="numeric" autocomplete="off"></label>
+        <label class="f"><span>Un apellido</span>
+          <input class="in" id="apellido" autocomplete="off"></label>
+        <button class="btn block" type="submit">Consultar</button>
+      </form>
+      <div id="res" aria-live="polite"></div>
+    </main>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="logo.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var CFG = window.CCS_CONFIG;
+    var sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
+    document.getElementById('logo').src = window.CCS_LOGO;
+    document.getElementById('fav').href = window.CCS_ICON;
+    var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
+    function fmtDate(v) { var m = v && String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+    var res = document.getElementById('res');
+
+    function val(id) { return document.getElementById(id).value.trim(); }
+    function box(cls, title, text) { res.innerHTML = '<div class="vres ' + cls + '"><h2>' + title + '</h2>' + (text ? '<p>' + text + '</p>' : '') + '</div>'; }
+
+    document.getElementById('vf').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var nombre = val('nombre'), numero = val('numero'), apellido = val('apellido'), args;
+      if (numero) {
+        if (!/^\d{1,6}$/.test(numero) || apellido.length < 3) return box('warn', 'Escribe el número y un apellido');
+        args = { p_numero: Number(numero), p_apellido: apellido };
+      } else {
+        if (nombre.split(/\s+/).length < 2) return box('warn', 'Escribe tu nombre completo');
+        args = { p_nombre: nombre };
+      }
+      box('warn', 'Consultando…');
+      var r = await sb.rpc('buscar_constancia', args);
+      if (r.error) return box('bad', 'No se pudo consultar', 'Intenta de nuevo en unos minutos.');
+      if (!r.data || !r.data.length) return box('bad', 'No se encontraron constancias', 'Revisa que los datos estén bien escritos.');
+      res.innerHTML = r.data.map(function (c) {
+        var ok = c.estado === 'valida';
+        return '<div class="vres ' + (ok ? 'ok' : 'bad') + '"><h2>' + (ok ? 'Constancia vigente' : 'Constancia revocada') + '</h2><dl>' +
+          '<dt>Número</dt><dd class="mono">' + esc(c.numero) + '</dd><dt>Nombre</dt><dd>' + esc(c.nombre) + '</dd><dt>Curso</dt><dd>' + esc(c.curso) + '</dd>' +
+          (c.horas ? '<dt>Horas</dt><dd>' + esc(c.horas) + '</dd>' : '') + '<dt>Fecha</dt><dd>' + esc(fmtDate(c.fecha)) + '</dd></dl></div>';
+      }).join('');
+    });
+  })();
+  </script>
+</body>
+</html>
