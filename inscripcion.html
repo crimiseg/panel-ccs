@@ -76,9 +76,18 @@
 
     function showErr(m) { var e = $('err'); e.textContent = m; e.hidden = !m; }
 
+    // Fecha de inicio y duración, solo si están capturadas en el panel
+    function detalle(c) {
+      var p = [];
+      if (c.fecha_inicio) p.push('Inicio: ' + new Date(c.fecha_inicio + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }));
+      if (c.horas) p.push(c.horas + ' horas');
+      return p.join(' · ');
+    }
+    function promoIPH(c) { return /IPH D Fibra/i.test(c.nombre) && Number(c.precio) === 300 && Date.now() < Date.parse('2027-01-01T00:00:00-06:00'); }
+
     async function init() {
       if (!cursoId) { $('cbox').innerHTML = '<div class="ferr">Este enlace está incompleto. Pide el enlace de inscripción por WhatsApp al 56 3345 1852.</div>'; return; }
-      var r = await sb.from('cursos').select('id,nombre,area,modalidad,precio,estado').eq('id', cursoId).eq('estado', 'activo').maybeSingle();
+      var r = await sb.from('cursos').select('id,nombre,area,modalidad,precio,estado,horas,fecha_inicio').eq('id', cursoId).eq('estado', 'activo').maybeSingle();
       if (r.error || !r.data) { $('cbox').innerHTML = '<div class="ferr">Este curso no está disponible por ahora. Escríbenos por WhatsApp al 56 3345 1852.</div>'; return; }
       curso = r.data;
       esPolicial = /p[úu]blica/i.test(curso.area || '');
@@ -86,7 +95,9 @@
       document.title = 'Inscripción · ' + curso.nombre;
       $('cbox').innerHTML = '<div class="cbox"><b>' + esc(curso.nombre) + '</b>' +
         (curso.modalidad ? '<span>' + esc(curso.modalidad) + '</span>' : '') +
-        (curso.precio != null ? '<div class="pr">Cuota: $' + Number(curso.precio).toLocaleString('es-MX') + ' MXN</div>' : '') + '</div>';
+        (detalle(curso) ? '<span>' + esc(detalle(curso)) + '</span>' : '') +
+        (curso.precio != null ? '<div class="pr">Cuota: $' + Number(curso.precio).toLocaleString('es-MX') + ' MXN</div>' : '') +
+        (promoIPH(curso) ? '<span>Promoción de diciembre. A partir de 2027: $899 MXN.</span>' : '') + '</div>';
       $('wa1').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent('Hola, quiero inscribirme al curso "' + curso.nombre + '". ¿Me comparten los datos de pago?');
       $('f').hidden = false;
     }
