@@ -185,3 +185,9 @@ tr.grp>td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:m
 .grp-caret{float:right;font-size:22px;line-height:1;color:var(--mut);transition:transform .15s}
 tr.grp.open .grp-caret{transform:rotate(90deg)}
 tr.grp-r>td:first-child{padding-left:38px}
+
+/* Tabla: acciones siempre visibles en pantallas angostas */
+.tw td:first-child{min-width:210px}
+.tw thead th:last-child,.tw td.act{position:sticky;right:0;box-shadow:-8px 0 10px -8px rgba(20,39,79,.28)}
+.tw td.act{background:#fff;white-space:normal;min-width:214px}
+.tw td.act .btn{margin:2px 0 2px 4px}
