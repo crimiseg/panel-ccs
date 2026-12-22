@@ -187,7 +187,10 @@ tr.grp.open .grp-caret{transform:rotate(90deg)}
 tr.grp-r>td:first-child{padding-left:38px}
 
 /* Tabla: acciones siempre visibles en pantallas angostas */
-.tw td:first-child{min-width:210px}
+.tw th,.tw td{padding-left:10px;padding-right:10px}
+.tw td{font-size:14px}
+.tw td:first-child{min-width:160px}
 .tw thead th:last-child,.tw td.act{position:sticky;right:0;box-shadow:-8px 0 10px -8px rgba(20,39,79,.28)}
-.tw td.act{background:#fff;white-space:normal;min-width:214px}
-.tw td.act .btn{margin:2px 0 2px 4px}
+.tw td.act{background:#fff;width:1%;min-width:116px}
+.tw td.act .btn{display:flex;width:100%;margin:0 0 4px}
+@media (min-width:1500px){.tw td.act{white-space:nowrap}.tw td.act .btn{display:inline-flex;width:auto;margin:0 0 0 4px}}
