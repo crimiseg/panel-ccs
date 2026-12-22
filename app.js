@@ -158,7 +158,8 @@
         { k: 'fecha_emision', l: 'Fecha de emisión', type: 'date', half: true, def: 'today' },
         { k: 'estado', l: 'Estado', type: 'select', half: true, def: 'valida', opts: [['valida', 'Válida'], ['revocada', 'Revocada']] }
       ],
-      extra: function (r) { return '<button class="btn ghost sm" data-act="link" data-id="' + esc(r.id) + '" title="Copiar enlace de validación">Enlace</button>'; }
+      extra: function (r) { return '<button class="btn ghost sm" data-act="link" data-id="' + esc(r.id) + '" title="Copiar enlace de validación">Enlace</button>' +
+        '<button class="btn ghost sm" data-act="pdfver" data-id="' + esc(r.id) + '">Ver PDF</button><button class="btn ghost sm" data-act="pdfup" data-id="' + esc(r.id) + '">Subir PDF</button>'; }
     },
     cursos: {
       title: 'Cursos', sub: 'Catálogo de cursos, fechas y precios.', table: 'cursos', singular: 'curso',
@@ -411,6 +412,8 @@
     drawRows();
   }
 
+  function pdfPath(row) { return String(row.folio).replace(/[^A-Za-z0-9._-]/g, '_') + '.pdf'; }
+
   function findRow(id) { return state.rows.filter(function (r) { return String(r.id) === String(id); })[0]; }
 
   async function onRowAction(e) {
@@ -437,6 +440,27 @@
       catch (_) { window.prompt('Copia este enlace:', u2); }
       return;
     }
+    if (act === 'pdfver') {
+      var pv = await sb.storage.from('constancias').createSignedUrl(pdfPath(row), 300);
+      if (pv.error || !pv.data) return toast('Este folio todavía no tiene PDF', true);
+      window.open(pv.data.signedUrl, '_blank', 'noopener');
+      return;
+    }
+    if (act === 'pdfup') {
+      var inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'application/pdf';
+      inp.onchange = async function () {
+        var f = inp.files[0];
+        if (!f) return;
+        if (f.type !== 'application/pdf' || f.size > 5242880) return toast('Elige un PDF de 5 MB como máximo', true);
+        var up = await sb.storage.from('constancias').upload(pdfPath(row), f, { contentType: 'application/pdf', upsert: true });
+        if (up.error) return toast('No se pudo subir el PDF', true);
+        toast('PDF guardado en ' + row.folio);
+      };
+      inp.click();
+      return;
+    }
     if (act === 'comp') {
       var sg = await sb.storage.from('comprobantes').createSignedUrl(row.comprobante_path, 300);
       if (sg.error || !sg.data) return toast('No se pudo abrir el comprobante', true);
@@ -448,6 +472,7 @@
       if (!ok) return;
       var res = await sb.from(state.ent.table).delete().eq('id', row.id);
       if (res.error) return toast(friendlyError(res.error), true);
+      if (state.ent.table === 'constancias') await sb.storage.from('constancias').remove([pdfPath(row)]);
       toast('Registro eliminado');
       load();
     }
