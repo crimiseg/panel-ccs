@@ -25,8 +25,15 @@
         <label class="f"><span>Nombre completo <i>*</i></span><input class="in" id="nombre" autocomplete="name" maxlength="120" required></label>
         <label class="f"><span>Correo electrónico <i>*</i></span><input class="in" id="correo" type="email" autocomplete="email" maxlength="160" required></label>
         <label class="f"><span>WhatsApp (10 dígitos) <i>*</i></span><input class="in" id="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="55 1234 5678" required></label>
-        <label class="f"><span>Corporación <i>*</i></span>
-          <select class="in" id="corp" required>
+        <label class="f"><span>Procedencia <i>*</i></span><input class="in" id="proc" maxlength="160" placeholder="Empresa, institución o ciudad" required></label>
+        <label class="f"><span>Tipo de persona <i>*</i></span>
+          <select class="in" id="tipo" required>
+            <option value="">Selecciona</option>
+            <option value="Física">Persona física</option>
+            <option value="Moral">Persona moral (empresa)</option>
+          </select></label>
+        <label class="f" id="corpbox" hidden><span>Corporación <i>*</i></span>
+          <select class="in" id="corp">
             <option value="">Selecciona tu corporación</option>
             <option>Policía Municipal</option>
             <option>Policía Estatal</option>
@@ -39,7 +46,7 @@
         <label class="f"><span>Comprobante de pago <i>*</i></span>
           <input class="in" id="comp" type="file" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" required>
           <small class="hint">Foto o captura (JPG, PNG) o PDF, máximo 5 MB.</small></label>
-        <p class="priv"><b>Aviso de privacidad simplificado.</b> Responsable: CCS Consultoría en Criminología y Seguridad Privada SC, Privada los Sauces No. 8, San Lorenzo Huipulco, Tlalpan, 14370, Ciudad de México. Usaremos tus datos y tu comprobante de pago para inscribirte, verificar tu pago, contactarte por WhatsApp o correo para darte acceso, y emitir tu constancia. El comprobante se guarda de forma privada y solo lo ve el personal de CCS. Puedes ejercer tus derechos ARCO en info@criminologiayseguridad.org. Aviso completo: <a href="https://criminologiayseguridad.org/aviso-de-privacidad" target="_blank" rel="noopener">criminologiayseguridad.org/aviso-de-privacidad</a></p>
+        <p class="priv"><b>Aviso de privacidad simplificado.</b> Responsable: CCS Consultoría en Criminología y Seguridad Privada SC, Privada los Sauces No. 8, San Lorenzo Huipulco, Tlalpan, 14370, Ciudad de México. Usaremos tus datos (incluida tu CURP) y tu comprobante de pago para inscribirte, verificar tu pago, contactarte por WhatsApp o correo para darte acceso, y emitir tu constancia. El comprobante se guarda de forma privada y solo lo ve el personal de CCS. Puedes ejercer tus derechos ARCO en info@criminologiayseguridad.org. Aviso completo: <a href="https://criminologiayseguridad.org/aviso-de-privacidad" target="_blank" rel="noopener">criminologiayseguridad.org/aviso-de-privacidad</a></p>
         <label class="consent"><input type="checkbox" id="ok"><span>He leído el aviso de privacidad y acepto el tratamiento de mis datos y de mi comprobante de pago para esta inscripción.</span></label>
         <div id="err" class="ferr" hidden></div>
         <button class="btn block" id="go" type="submit">Enviar inscripción</button>
@@ -63,15 +70,19 @@
     var $ = function (id) { return document.getElementById(id); };
     var cursoId = new URLSearchParams(location.search).get('curso');
     var curso = null;
+    var esPolicial = false; // solo los cursos de seguridad pública piden corporación
+    var rutaComp = null;
     var EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' };
 
     function showErr(m) { var e = $('err'); e.textContent = m; e.hidden = !m; }
 
     async function init() {
       if (!cursoId) { $('cbox').innerHTML = '<div class="ferr">Este enlace está incompleto. Pide el enlace de inscripción por WhatsApp al 56 3345 1852.</div>'; return; }
-      var r = await sb.from('cursos').select('id,nombre,modalidad,precio,estado').eq('id', cursoId).eq('estado', 'activo').maybeSingle();
+      var r = await sb.from('cursos').select('id,nombre,area,modalidad,precio,estado').eq('id', cursoId).eq('estado', 'activo').maybeSingle();
       if (r.error || !r.data) { $('cbox').innerHTML = '<div class="ferr">Este curso no está disponible por ahora. Escríbenos por WhatsApp al 56 3345 1852.</div>'; return; }
       curso = r.data;
+      esPolicial = /p[úu]blica/i.test(curso.area || '');
+      $('corpbox').hidden = !esPolicial;
       document.title = 'Inscripción · ' + curso.nombre;
       $('cbox').innerHTML = '<div class="cbox"><b>' + esc(curso.nombre) + '</b>' +
         (curso.modalidad ? '<span>' + esc(curso.modalidad) + '</span>' : '') +
@@ -83,12 +94,15 @@
     $('f').addEventListener('submit', async function (e) {
       e.preventDefault(); showErr('');
       var nombre = $('nombre').value.trim(), correo = $('correo').value.trim(), tel = $('tel').value.trim();
-      var corp = $('corp').value, file = $('comp').files[0];
+      var proc = $('proc').value.trim(), tipo = $('tipo').value;
+      var corp = esPolicial ? $('corp').value : null, file = $('comp').files[0];
       var digits = tel.replace(/\D/g, '');
       if (nombre.length < 3) return showErr('Escribe tu nombre completo.');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return showErr('Escribe un correo válido.');
       if (digits.length < 10 || digits.length > 15) return showErr('Escribe tu WhatsApp con 10 dígitos.');
-      if (!corp) return showErr('Selecciona tu corporación.');
+      if (proc.length < 2) return showErr('Escribe tu procedencia.');
+      if (!tipo) return showErr('Selecciona si eres persona física o moral.');
+      if (esPolicial && !corp) return showErr('Selecciona tu corporación.');
       if (!file) return showErr('Adjunta tu comprobante de pago. Si aún no pagas, pide los datos por WhatsApp.');
       if (!EXT[file.type]) return showErr('El comprobante debe ser una imagen JPG o PNG, o un PDF.');
       if (!$('ok').checked) return showErr('Para continuar, acepta el aviso de privacidad.');
@@ -100,8 +114,9 @@
       var path = 'insc/' + (crypto.randomUUID ? crypto.randomUUID() : uuid4()) + '.' + EXT[file.type];
       var up = await sb.storage.from('comprobantes').upload(path, file, { contentType: file.type, upsert: false });
       if (up.error) return fail('No pudimos subir tu comprobante. Inténtalo de nuevo o escríbenos por WhatsApp al 56 3345 1852.');
-      var r = await sb.from('inscritos').insert({ nombre: nombre, correo: correo, telefono: tel, curso_id: curso.id, corporacion: corp, comprobante_path: path });
+      var r = await sb.from('inscritos').insert({ nombre: nombre, correo: correo, telefono: tel, curso_id: curso.id, procedencia: proc, tipo_persona: tipo, corporacion: corp, comprobante_path: path });
       if (r.error) return fail(/Demasiadas/.test(r.error.message || '') ? 'Ya hay varias inscripciones con este correo hoy. Escríbenos por WhatsApp al 56 3345 1852.' : 'No pudimos registrar tu inscripción. Inténtalo de nuevo o escríbenos por WhatsApp al 56 3345 1852.');
+      rutaComp = path;
       finish();
     });
 
@@ -129,7 +144,23 @@
       var d = $('done'); d.hidden = false;
       d.innerHTML = '<div class="fok"><h2>¡Inscripción confirmada!</h2>' +
         '<p>Recibimos tu comprobante de pago y te enviamos la confirmación a tu correo (revisa también spam). En breve te contactaremos por WhatsApp para darte acceso al curso.</p>' +
-        '<a class="btn" href="https://wa.me/' + WA + '?text=' + msg + '" target="_blank" rel="noopener">Escribir por WhatsApp</a></div>';
+        '<a class="btn" href="https://wa.me/' + WA + '?text=' + msg + '" target="_blank" rel="noopener">Escribir por WhatsApp</a></div>' +
+        (rutaComp ? '<form id="fc" novalidate><b class="step2">Último paso: agrega tu CURP</b>' +
+          '<label class="f"><span>CURP de la persona participante</span><input class="in" id="curp" maxlength="18" autocapitalize="characters" autocomplete="off">' +
+          '<small class="hint">18 caracteres. La usamos para emitir tu constancia.</small></label>' +
+          '<div id="cerr" class="ferr" hidden></div><button class="btn block" id="cgo" type="submit">Guardar CURP</button></form>' : '');
+      if (rutaComp) $('fc').addEventListener('submit', saveCurp);
+    }
+
+    async function saveCurp(e) {
+      e.preventDefault();
+      var v = $('curp').value.trim().toUpperCase(), er = $('cerr'), btn = $('cgo');
+      function msg(m) { er.textContent = m; er.hidden = !m; btn.disabled = false; }
+      if (!/^[A-Z][AEIOUX][A-Z]{2}\d{6}[HMX][A-Z]{5}[A-Z0-9]\d$/.test(v)) return msg('Revisa tu CURP: deben ser 18 caracteres.');
+      msg(''); btn.disabled = true;
+      var r = await sb.rpc('registrar_curp', { p_path: rutaComp, p_curp: v });
+      if (r.error || !r.data) return msg('No pudimos guardar tu CURP. Envíala por WhatsApp al 56 3345 1852.');
+      $('fc').innerHTML = '<p><b>CURP guardada. ¡Gracias!</b></p>';
     }
     init();
   })();
