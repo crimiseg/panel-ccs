@@ -14,8 +14,10 @@
       <img class="logo" id="logo" alt="CCS Criminología y Seguridad Privada SC">
       <h1>Validación de constancias</h1>
       <form id="vf" novalidate>
-        <label class="f"><span>Folio de la constancia</span>
-          <input class="in mono" id="folio" name="folio" placeholder="CCS-EVS-2026-001" autocomplete="off" autocapitalize="characters" required></label>
+        <label class="f"><span>Folio, nombre completo o número de constancia</span>
+          <input class="in" id="folio" name="folio" autocomplete="off" required></label>
+        <label class="f" id="apw" hidden><span>Un apellido</span>
+          <input class="in" id="apellido" autocomplete="off"></label>
         <button class="btn block" type="submit">Validar</button>
       </form>
       <div id="res" aria-live="polite"></div>
@@ -36,24 +38,41 @@
     function fmtDate(v) { var m = v && String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
     var res = document.getElementById('res');
 
-    async function validar(folio) {
-      folio = (folio || '').trim();
-      if (!folio) { res.innerHTML = '<div class="vres warn"><h2>Escribe un folio</h2></div>'; return; }
-      res.innerHTML = '<div class="vres warn">Consultando…</div>';
-      var r = await sb.rpc('validar_constancia', { p_folio: folio });
-      if (r.error) { res.innerHTML = '<div class="vres bad"><h2>No se pudo consultar</h2><p>Intenta de nuevo en unos minutos.</p></div>'; return; }
-      var c = r.data && r.data[0];
-      if (!c) { res.innerHTML = '<div class="vres bad"><h2>Constancia no encontrada</h2><p>No existe una constancia con el folio <b class="mono">' + esc(folio) + '</b>. Revisa que esté bien escrito.</p></div>'; return; }
-      var ok = c.estado === 'valida';
-      res.innerHTML = '<div class="vres ' + (ok ? 'ok' : 'bad') + '"><h2>' + (ok ? 'Constancia vigente' : 'Constancia revocada') + '</h2>' +
-        '<dl><dt>Folio</dt><dd class="mono">' + esc(c.folio) + '</dd><dt>Nombre</dt><dd>' + esc(c.nombre) + '</dd>' +
-        '<dt>Curso</dt><dd>' + esc(c.curso) + '</dd>' + (c.fecha_emision ? '<dt>Fecha de emisión</dt><dd>' + esc(fmtDate(c.fecha_emision)) + '</dd>' : '') + '</dl></div>';
+    function box(cls, title, text) { res.innerHTML = '<div class="vres ' + cls + '"><h2>' + title + '</h2>' + (text ? '<p>' + text + '</p>' : '') + '</div>'; }
+    function card(c) {
+      var ok = c.estado === 'valida', f = c.fecha_emision || c.fecha;
+      function row(t, v) { return v ? '<dt>' + t + '</dt><dd>' + esc(v) + '</dd>' : ''; }
+      return '<div class="vres ' + (ok ? 'ok' : 'bad') + '"><h2>' + (ok ? 'Constancia vigente' : 'Constancia revocada') + '</h2><dl>' +
+        row('Folio', c.folio) + row('Número', c.numero) + row('Nombre', c.nombre) + row('Curso', c.curso) + row('Horas', c.horas) +
+        row('Fecha de emisión', fmtDate(f)) + '</dl></div>';
+    }
+
+    async function validar(q) {
+      q = (q || '').trim();
+      var apw = document.getElementById('apw'), esNumero = /^\d{1,6}$/.test(q), rpc = 'buscar_constancia', args;
+      apw.hidden = !esNumero;
+      if (!q) return box('warn', 'Escribe un folio, tu nombre o tu número');
+      if (esNumero) {
+        var apellido = document.getElementById('apellido').value.trim();
+        if (apellido.length < 3) return box('warn', 'Escribe también un apellido');
+        args = { p_numero: Number(q), p_apellido: apellido };
+      } else if (/\d/.test(q)) {
+        rpc = 'validar_constancia'; args = { p_folio: q };
+      } else {
+        if (q.split(/\s+/).length < 2) return box('warn', 'Escribe tu nombre completo');
+        args = { p_nombre: q };
+      }
+      box('warn', 'Consultando…');
+      var r = await sb.rpc(rpc, args);
+      if (r.error) return box('bad', 'No se pudo consultar', 'Intenta de nuevo en unos minutos.');
+      if (!r.data || !r.data.length) return box('bad', 'Constancia no encontrada', 'Revisa que los datos estén bien escritos.');
+      res.innerHTML = r.data.map(card).join('');
     }
 
     document.getElementById('vf').addEventListener('submit', function (e) {
       e.preventDefault();
       var f = document.getElementById('folio').value;
-      history.replaceState(null, '', '?folio=' + encodeURIComponent(f.trim()));
+      history.replaceState(null, '', /\d/.test(f) && !/^\s*\d+\s*$/.test(f) ? '?folio=' + encodeURIComponent(f.trim()) : location.pathname);
       validar(f);
     });
     var p = new URLSearchParams(location.search);
