@@ -144,14 +144,14 @@
       select: '*', order: ['created_at', false],
       groupBy: function (r) { return r.curso; },
       cols: [
-        { l: 'Folio', v: function (r) { return r.folio; }, h: function (r) { return '<span class="mono">' + esc(r.folio) + '</span>'; } },
+        { l: 'Núm.', v: function (r) { return r.numero; } }, { l: 'Folio', v: function (r) { return r.folio; }, h: function (r) { return '<span class="mono">' + esc(r.folio) + '</span>'; } },
         { l: 'Nombre', v: function (r) { return r.nombre; } },
         { l: 'Curso', v: function (r) { return r.curso; } },
-        { l: 'Emisión', v: function (r) { return fmtDate(r.fecha_emision); } },
+        { l: 'Horas', v: function (r) { return r.horas; } }, { l: 'Emisión', v: function (r) { return fmtDate(r.fecha_emision); } },
         Object.assign({ l: 'Estado' }, mapBadge(ESTADO_CONST, 'estado'))
       ],
       fields: [
-        { k: 'folio', l: 'Folio', req: true, suggest: true },
+        { k: 'numero', l: 'Número de constancia', type: 'number', half: true }, { k: 'horas', l: 'Horas', type: 'number', half: true }, { k: 'folio', l: 'Folio', req: true, suggest: true },
         { k: 'inscrito_id', l: 'Inscrito (opcional, rellena nombre y curso)', type: 'select', src: 'inscritos' },
         { k: 'nombre', l: 'Nombre en la constancia', req: true },
         { k: 'curso', l: 'Curso', req: true },
@@ -541,7 +541,7 @@
       }
       return '<label class="f"><span>' + esc(f.l) + (f.req ? ' <i>*</i>' : '') + '</span>' + ctl + '</label>';
     }
-    var body = '', pend = [];
+    if (key === 'constancias' && !row) { var ult = await sb.from('constancias').select('numero').not('numero', 'is', null).order('numero', { ascending: false }).limit(1); var sig = ult.data && ult.data[0] ? ult.data[0].numero + 1 : ''; ent = Object.assign({}, ent, { fields: ent.fields.map(function (f) { return f.k === 'numero' ? Object.assign({}, f, { def: sig }) : f; }) }); } var body = '', pend = [];
     ent.fields.forEach(function (f) {
       if (f.half) { pend.push(input(f)); if (pend.length === 2) { body += '<div class="row2">' + pend.join('') + '</div>'; pend = []; } }
       else { if (pend.length) { body += '<div class="row2">' + pend.join('') + '</div>'; pend = []; } body += input(f); }
@@ -588,7 +588,7 @@
         }
         payload[f.k] = v;
       }
-      if (key === 'constancias' && payload.folio) payload.folio = payload.folio.toUpperCase();
+      if (key === 'constancias') { if ([payload.numero, payload.horas].some(function (n) { return n != null && !Number.isInteger(n); })) { errBox.innerHTML = '<div class="err">Número y horas deben ser enteros.</div>'; return; } if (payload.numero != null) { var dq = sb.from('constancias').select('folio').eq('numero', payload.numero); if (row) dq = dq.neq('id', row.id); var dup = await dq.limit(1); if (dup.data && dup.data.length) { errBox.innerHTML = '<div class="err">Ese número ya lo tiene el folio ' + esc(dup.data[0].folio) + '.</div>'; return; } } } if (key === 'constancias' && payload.folio) payload.folio = payload.folio.toUpperCase();
       if (key === 'inscritos' && payload.monto == null) payload.monto = 0;
       btn.disabled = true; btn.textContent = 'Guardando…';
       var res = row ? await sb.from(ent.table).update(payload).eq('id', row.id) : await sb.from(ent.table).insert(payload);
