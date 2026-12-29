@@ -175,7 +175,8 @@
       ],
       extra: function (r) {
         return '<button class="btn ghost sm" data-act="linkins" data-id="' + esc(r.id) + '" title="Copiar enlace de inscripción">Inscripción</button>' +
-          '<button class="btn ghost sm" data-act="linkinf" data-id="' + esc(r.id) + '" title="Copiar enlace para pedir informes">Informes</button>';
+          '<button class="btn ghost sm" data-act="linkinf" data-id="' + esc(r.id) + '" title="Copiar enlace para pedir informes">Informes</button>' +
+          '<button class="btn ghost sm" data-act="wa" data-id="' + esc(r.id) + '" title="Ver y copiar el mensaje de WhatsApp">WhatsApp</button>';
       },
       fields: [
         { k: 'nombre', l: 'Nombre del curso', req: true },
@@ -414,6 +415,22 @@
 
   function pdfPath(row) { return String(row.folio).replace(/[^A-Za-z0-9._-]/g, '_') + '.pdf'; }
 
+  function openMensajeWa(row) {
+    var msg = (window.MENSAJES_WA || {})[row.id];
+    var w = openModal(
+      '<header><h3>Mensaje de WhatsApp</h3><button class="x" data-close aria-label="Cerrar">&times;</button></header>' +
+      '<div class="body"><p style="margin:0 0 10px"><b>' + esc(row.nombre) + '</b></p>' +
+      (msg ? '<textarea id="wa-txt" readonly rows="16" style="width:100%">' + esc(msg) + '</textarea>'
+           : '<p style="margin:0">Pendiente de temario: este curso todavía no tiene mensaje.</p>') +
+      '</div><footer><button class="btn ghost" data-close>Cerrar</button>' +
+      (msg ? '<button class="btn" id="wa-copy">Copiar mensaje</button>' : '') + '</footer>');
+    if (!msg) return;
+    $('#wa-copy', w).onclick = async function () {
+      try { await navigator.clipboard.writeText(msg); toast('Mensaje copiado'); }
+      catch (_) { $('#wa-txt', w).select(); toast('Selecciona y copia el texto', true); }
+    };
+  }
+
   function findRow(id) { return state.rows.filter(function (r) { return String(r.id) === String(id); })[0]; }
 
   async function onRowAction(e) {
@@ -440,6 +457,7 @@
       catch (_) { window.prompt('Copia este enlace:', u2); }
       return;
     }
+    if (act === 'wa') return openMensajeWa(row);
     if (act === 'pdfver') {
       var pv = await sb.storage.from('constancias').createSignedUrl(pdfPath(row), 300);
       if (pv.error || !pv.data) return toast('Este folio todavía no tiene PDF', true);
