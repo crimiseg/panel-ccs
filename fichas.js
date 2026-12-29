@@ -8,7 +8,7 @@ window.CCS_FICHAS = [
   },
   {
     match: /ciberacoso y delitos digitales/i,
-    page: 'fichas/ciberacoso-temario.pdf',
-    pdf: 'fichas/ciberacoso-temario.pdf'
+    page: 'ciberacoso-temario.pdf',
+    pdf: 'ciberacoso-temario.pdf'
   }
 ];
