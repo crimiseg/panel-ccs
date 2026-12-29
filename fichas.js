@@ -5,5 +5,10 @@ window.CCS_FICHAS = [
     match: /gerenciamiento y manejo de crisis/i,
     page: 'ficha-diplomado.html',
     pdf: 'fichas/diplomado-crisis.pdf'
+  },
+  {
+    match: /ciberacoso y delitos digitales/i,
+    page: 'fichas/ciberacoso-temario.pdf',
+    pdf: 'fichas/ciberacoso-temario.pdf'
   }
 ];
