@@ -435,7 +435,7 @@
     }
     if (act === 'linkins' || act === 'linkinf') {
       var pg = act === 'linkins' ? 'inscripcion.html' : 'informes.html';
-      var u2 = new URL(pg + '?curso=' + encodeURIComponent(row.id), location.href).href;
+      var u2 = new URL(pg + '?curso=' + encodeURIComponent(row.id), 'https://crimiseg.github.io/panel-ccs/').href;
       try { await navigator.clipboard.writeText(u2); toast(act === 'linkins' ? 'Enlace de inscripción copiado' : 'Enlace de informes copiado'); }
       catch (_) { window.prompt('Copia este enlace:', u2); }
       return;
