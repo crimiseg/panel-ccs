@@ -32,6 +32,7 @@
   <script src="config.js"></script>
   <script src="logo.js"></script>
   <script src="fichas.js"></script>
+  <script src="mensajes.js"></script>
   <script>
   (function () {
     'use strict';
@@ -57,6 +58,21 @@
       return null;
     }
 
+    // Datos y temario del curso, tomados del mensaje de primer contacto (mensajes.js).
+    function infoDe(c) {
+      var m = (window.MENSAJES_WA || {})[c.id];
+      if (!m) return '';
+      var ini = m.indexOf('\uD83D\uDCD8'), fin = m.search(/\n\n(\u2705|\uD83D\uDD17) [^\n]*:\n/);
+      if (ini < 0 || fin < 0) return '';
+      var cuerpo = m.slice(ini, fin).split('\n').slice(1).join('\n').trim();
+      var texto = esc(cuerpo).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
+      var wa = 'https://wa.me/' + WA + '?text=' + encodeURIComponent('Hola, tengo dudas sobre el curso "' + c.nombre + '".');
+      return '<div style="white-space:pre-line;line-height:1.6;margin:14px 0">' + texto + '</div>' +
+        '<a class="btn block" href="inscripcion.html?curso=' + encodeURIComponent(c.id) + '">Inscribirme</a>' +
+        '<a class="btn ghost block" style="margin-top:8px" href="' + wa + '" target="_blank" rel="noopener">Preguntar por WhatsApp</a>' +
+        '<h2 style="font-size:17px;margin:22px 0 10px">\u00bfPrefieres que te contactemos?</h2>';
+    }
+
     async function init() {
       if (!cursoId) return;
       var r = await sb.from('cursos').select('id,nombre,modalidad,precio,estado').eq('id', cursoId).eq('estado', 'activo').maybeSingle();
@@ -64,7 +80,7 @@
       curso = r.data;
       document.title = 'Información · ' + curso.nombre;
       $('cbox').innerHTML = '<div class="cbox"><b>' + esc(curso.nombre) + '</b>' +
-        (curso.modalidad ? '<span>' + esc(curso.modalidad) + '</span>' : '') + '</div>';
+        (curso.modalidad ? '<span>' + esc(curso.modalidad) + '</span>' : '') + '</div>' + infoDe(curso);
     }
 
     $('f').addEventListener('submit', async function (e) {
