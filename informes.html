@@ -68,6 +68,7 @@
       var texto = esc(cuerpo).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
       var wa = 'https://wa.me/' + WA + '?text=' + encodeURIComponent('Hola, tengo dudas sobre el curso "' + c.nombre + '".');
       return '<div style="white-space:pre-line;line-height:1.6;margin:14px 0">' + texto + '</div>' +
+        (fichaDe(c) ? '<a class="btn ghost block" style="margin-bottom:8px" href="' + esc(fichaDe(c).pdf) + '" target="_blank" rel="noopener">\uD83D\uDCC4 Descargar temario (PDF)</a>' : '') +
         '<a class="btn block" href="inscripcion.html?curso=' + encodeURIComponent(c.id) + '">Inscribirme</a>' +
         '<a class="btn ghost block" style="margin-top:8px" href="' + wa + '" target="_blank" rel="noopener">Preguntar por WhatsApp</a>' +
         '<h2 style="font-size:17px;margin:22px 0 10px">\u00bfPrefieres que te contactemos?</h2>';
